@@ -148,6 +148,7 @@
   .log-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
   .log-controls label{font-size:13.5px;font-weight:600;}
   .log-controls select{min-width:260px;font-weight:600;}
+  .news-link{color:#1A5FB4;font-weight:700;text-decoration:underline;word-break:break-all;}
   .log-note{font-size:12.5px;color:var(--muted,#6B6558);margin:0 0 12px;}
   .slot-empty td{color:#8A8472;background:#FBF8EF;}
   .slot-empty .sub{display:block;}
@@ -615,6 +616,13 @@
   }
 
   // ---------- render: ช่องทาง / ticker ----------
+  // แปลงลิงก์ในข้อความ (ที่ escape แล้ว) ให้กดเปิดได้ — รับเฉพาะ http/https
+  function linkify(escaped){
+    return String(escaped).replace(/(https?:\/\/[^\s<>"']+)/gi, function(u){
+      var tail = (/[)\],.;:!?]+$/.exec(u) || [""])[0], clean = u.slice(0, u.length - tail.length);
+      return '<a class="news-link" href="' + clean + '" target="_blank" rel="noopener noreferrer">🔗 เปิดลิงก์ข่าว</a>' + tail;
+    });
+  }
   function renderChannels(){
     $("channelsList").innerHTML = PROVINCES.map(function(p){
       return '<div class="province-group"><div class="province-name">' + esc(p.name) + '</div>' + p.channels.map(function(c){
@@ -635,7 +643,7 @@
     var label = s === "f" ? "⚠️ พบประเด็น" : (s === "n" ? "✅ ไม่พบประเด็น" : "➖ ไม่มีข้อมูล");
     var when = (rep.dateISO ? thaiFromISO(rep.dateISO) : (rep.checkDate || "")) + " · รอบ " + roundText(rep);
     var body = '<div class="plabel">ช่องทางที่เฝ้าระวัง</div><div class="pdetail">' + p.channels.map(function(c){ return esc(c.name) + " (" + c.type + ")"; }).join("<br>") + '</div>';
-    if(s === "f" && res.d) body += '<div class="plabel">รายละเอียดที่พบ</div><div class="pdetail">' + esc(res.d) + '</div>';
+    if(s === "f" && res.d) body += '<div class="plabel">รายละเอียดที่พบ</div><div class="pdetail">' + linkify(esc(res.d)) + '</div>';
     if(s === "f" && res.a) body += '<div class="plabel">การปฏิบัติ (Action)</div><div class="pdetail">' + esc(res.a) + '</div>';
     return '<div class="pcard"><div class="pcard-head"><div class="org">ศูนย์เฝ้าระวังข้อมูลข่าวสาร สคพ.3</div><div class="pname">จังหวัด' + esc(p.name) + '</div><div class="pwhen">' + esc(when) + '</div></div>' +
            '<div class="pcard-status ' + s + '">' + label + '</div><div class="pcard-body">' + body + '</div></div>';
@@ -683,7 +691,7 @@
     if(r.pr){
       prh = '<h4>ผลรายจังหวัด</h4>' + PROVINCES.map(function(p){
         var x = r.pr[p.name] || {};
-        return '<p><b>' + esc(p.name) + ':</b> ' + (x.s === "f" ? "⚠️ พบประเด็น" : (x.s === "n" ? "✅ ไม่พบประเด็น" : "-")) + (x.d ? " — " + esc(x.d) : "") + (x.a ? ' <i>(ปฏิบัติ: ' + esc(x.a) + ')</i>' : "") + '</p>';
+        return '<p><b>' + esc(p.name) + ':</b> ' + (x.s === "f" ? "⚠️ พบประเด็น" : (x.s === "n" ? "✅ ไม่พบประเด็น" : "-")) + (x.d ? " — " + linkify(esc(x.d)) : "") + (x.a ? ' <i>(ปฏิบัติ: ' + esc(x.a) + ')</i>' : "") + '</p>';
       }).join("");
     }
     return '<div class="detail-grid"><div>' + prh + '<h4>ข้อเท็จจริง</h4><p>' + esc(r.factDetail || "-") + '</p><h4>การปฏิบัติ (Action)</h4><p>' + esc(r.actionDetail || "-") + '</p></div>' +
@@ -793,7 +801,7 @@
     $("provRows").innerHTML = PROVINCES.map(function(p, i){
       return '<div class="prow"><div class="prow-top"><div class="prow-name">' + esc(p.name) + '<small>' + p.channels.map(function(c){ return esc(c.name); }).join(" · ") + '</small></div>' +
         '<div class="seg tog"><label><input type="radio" name="st_' + i + '" value="n" checked><span>ไม่พบประเด็น</span></label><label><input type="radio" name="st_' + i + '" value="f"><span>พบประเด็น</span></label></div></div>' +
-        '<div class="prow-more" id="pm_' + i + '"><label for="pd_' + i + '">รายละเอียดที่พบ (ลิงก์ / ข้อความโพสต์)</label><textarea id="pd_' + i + '"></textarea>' +
+        '<div class="prow-more" id="pm_' + i + '"><label for="pd_' + i + '">รายละเอียดที่พบ (วางลิงก์ข่าวได้ — ใน LINE จะกดเปิดลิงก์ได้)</label><textarea id="pd_' + i + '"></textarea>' +
         '<div class="field-msg" id="pe_' + i + '">กรุณาระบุรายละเอียดที่พบ</div><label for="pa_' + i + '">การปฏิบัติ (Action)</label><input type="text" id="pa_' + i + '"></div></div>';
     }).join("");
     var prefs = lsGet(LS_PREFS) || {};
